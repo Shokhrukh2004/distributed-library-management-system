@@ -2,6 +2,8 @@ package org.example.loan;
 
 import org.example.book.Book;
 import org.example.book.repository.BookRepository;
+import org.example.config.RabbitConfig;
+import org.example.event.LoanCreatedEvent;
 import org.example.exception.NotFoundException;
 import org.example.loan.dto.LoanCreateRequest;
 import org.example.loan.dto.LoanResponse;
@@ -12,11 +14,14 @@ import org.example.member.repository.MemberRepository;
 import org.example.validation.Validator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 
 @Service
@@ -28,15 +33,18 @@ public class LoanService {
     private final MemberRepository memberRepo;
     private final LoanRepository loanRepo;
     private final LoanConflictLogic loanLogic;
+    private final RabbitTemplate rabbitTemplate;
 
     public LoanService(BookRepository bookRepo,
                        MemberRepository memberRepo,
                        LoanRepository repo,
-                       LoanConflictLogic loanLogic) {
+                       LoanConflictLogic loanLogic,
+                       RabbitTemplate rabbitTemplate) {
         this.bookRepo = bookRepo;
         this.memberRepo = memberRepo;
         this.loanRepo = repo;
         this.loanLogic = loanLogic;
+        this.rabbitTemplate = rabbitTemplate;
     }
 
     @Transactional
@@ -50,8 +58,16 @@ public class LoanService {
         book.setAvailableCopies(book.getAvailableCopies() - 1);
 
         bookRepo.save(book);
-        loanRepo.save(LoanParser.toLoanFromCreateRequest(member, book));
-        log.info("Loan created successfully - bookId: {}, memberId: {}", loanRequest.getBookId(), loanRequest.getMemberId());
+        Loan loan = loanRepo.save(LoanParser.toLoanFromCreateRequest(member, book));
+
+        LoanCreatedEvent event = getLoanEvent(loan, book, member);
+
+        rabbitTemplate
+                .convertAndSend(RabbitConfig.LOAN_EXCHANGE,
+                        RabbitConfig.LOAN_CREATED_KEY,
+                        event);
+
+        log.info("Loan created successfully - loanId: {}, eventId: {}", loan.getId(), event.eventId());
     }
 
     public LoanResponse findById(int id){
@@ -189,5 +205,15 @@ public class LoanService {
         if(items.isEmpty()){
             throw new NotFoundException("Loan Not Found " + field);
         }
+    }
+
+    private LoanCreatedEvent getLoanEvent(Loan loan, Book book, Member member){
+        return new LoanCreatedEvent(
+                UUID.randomUUID(),
+                loan.getId(),
+                member.getId(),
+                book.getId(),
+                book.getTitle(),
+                Instant.now());
     }
 }
