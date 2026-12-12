@@ -37,6 +37,9 @@ services:
   rabbitmq:
     image: rabbitmq:4-management
     container_name: library-rabbitmq
+    hostname: rabbitmq
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
@@ -64,3 +67,4 @@ services:
 
 volumes:
   postgres_data:
+  rabbitmq_data:
