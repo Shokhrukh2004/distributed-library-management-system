@@ -49,5 +49,18 @@ services:
       timeout: 5s
       retries: 5
 
+
+  notification-service:
+    build: ./notification-service
+    container_name: library-notification
+    environment:
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+
 volumes:
   postgres_data:
