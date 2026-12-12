@@ -40,4 +40,5 @@ build/
 logs/
 *.log
 *.log.gz
+.idea/
 .env
