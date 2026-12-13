@@ -4,6 +4,7 @@ import org.example.book.Book;
 import org.example.book.repository.BookRepository;
 import org.example.config.RabbitConfig;
 import org.example.event.LoanCreatedEvent;
+import org.example.event.LoanReturnedEvent;
 import org.example.exception.NotFoundException;
 import org.example.loan.dto.LoanCreateRequest;
 import org.example.loan.dto.LoanResponse;
@@ -60,12 +61,12 @@ public class LoanService {
         bookRepo.save(book);
         Loan loan = loanRepo.save(LoanParser.toLoanFromCreateRequest(member, book));
 
-        LoanCreatedEvent event = getLoanEvent(loan, book, member);
+        LoanCreatedEvent event = getLoanCreatedEvent(loan, book, member);
 
-        rabbitTemplate
-                .convertAndSend(RabbitConfig.LOAN_EXCHANGE,
-                        RabbitConfig.LOAN_CREATED_KEY,
-                        event);
+        rabbitTemplate.convertAndSend(
+                RabbitConfig.LOAN_EXCHANGE,
+                RabbitConfig.LOAN_CREATED_KEY,
+                event);
 
         log.info("Loan created successfully - loanId: {}, eventId: {}", loan.getId(), event.eventId());
     }
@@ -172,8 +173,19 @@ public class LoanService {
         loan.setStatus(Status.RETURNED);
         loan.setReturnDate(LocalDate.now());
 
-        bookRepo.save(book);
-        loanRepo.save(loan);
+        Book savedBook = bookRepo.save(book);
+        Loan savedLoan = loanRepo.save(loan);
+
+        LoanReturnedEvent event = getLoanReturnedEvent(
+                savedLoan,
+                savedBook,
+                savedLoan.getMember());
+
+        rabbitTemplate.convertAndSend(
+                RabbitConfig.LOAN_EXCHANGE,
+                RabbitConfig.LOAN_RETURNED_KEY,
+                event);
+
         log.info("Returned loan successfully - loanId: {}", loanId);
     }
 
@@ -207,7 +219,7 @@ public class LoanService {
         }
     }
 
-    private LoanCreatedEvent getLoanEvent(Loan loan, Book book, Member member){
+    private LoanCreatedEvent getLoanCreatedEvent(Loan loan, Book book, Member member){
         return new LoanCreatedEvent(
                 UUID.randomUUID(),
                 loan.getId(),
@@ -216,4 +228,17 @@ public class LoanService {
                 book.getTitle(),
                 Instant.now());
     }
+
+    private LoanReturnedEvent getLoanReturnedEvent(Loan loan, Book book, Member member){
+        return new LoanReturnedEvent(
+                UUID.randomUUID(),
+                loan.getId(),
+                member.getId(),
+                book.getId(),
+                book.getTitle(),
+                Instant.now());
+    }
+
+
+
 }

@@ -13,26 +13,12 @@ import org.springframework.context.annotation.Configuration;
 public class RabbitConfig {
 
     public static final String LOAN_EXCHANGE = "loan-events";
-    public static final String NOTIFICATION_QUEUE = "notifications";
     public static final String LOAN_CREATED_KEY = "loan.created";
+    public static final String LOAN_RETURNED_KEY = "loan.returned";
 
     @Bean
     public TopicExchange loanEventExchange() {
         return new TopicExchange(LOAN_EXCHANGE);
-    }
-
-    @Bean
-    public Queue notificationQueue() {
-        return new Queue(NOTIFICATION_QUEUE);
-    }
-
-    @Bean
-    public Binding notificationBinding(Queue notificationQueue,
-                                TopicExchange loanExchange) {
-        return BindingBuilder
-                .bind(notificationQueue)
-                .to(loanExchange)
-                .with(LOAN_CREATED_KEY);
     }
 
     @Bean
