@@ -28,6 +28,7 @@ services:
       SPRING_RABBITMQ_HOST: rabbitmq
       SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER}
       SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      LAB_OUTBOX_CRASH_AFTER_SEND: "false"
     depends_on:
       db:
         condition: service_healthy

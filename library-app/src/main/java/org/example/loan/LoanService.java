@@ -12,6 +12,7 @@ import org.example.loan.enums.Status;
 import org.example.loan.repository.LoanRepository;
 import org.example.member.Member;
 import org.example.member.repository.MemberRepository;
+import org.example.outbox.OutBoxWriter;
 import org.example.validation.Validator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,18 +35,18 @@ public class LoanService {
     private final MemberRepository memberRepo;
     private final LoanRepository loanRepo;
     private final LoanConflictLogic loanLogic;
-    private final RabbitTemplate rabbitTemplate;
+    private final OutBoxWriter outBoxWriter;
 
     public LoanService(BookRepository bookRepo,
                        MemberRepository memberRepo,
                        LoanRepository repo,
                        LoanConflictLogic loanLogic,
-                       RabbitTemplate rabbitTemplate) {
+                       OutBoxWriter outBoxWriter) {
         this.bookRepo = bookRepo;
         this.memberRepo = memberRepo;
         this.loanRepo = repo;
         this.loanLogic = loanLogic;
-        this.rabbitTemplate = rabbitTemplate;
+        this.outBoxWriter = outBoxWriter;
     }
 
     @Transactional
@@ -63,10 +64,7 @@ public class LoanService {
 
         LoanCreatedEvent event = getLoanCreatedEvent(loan, book, member);
 
-        rabbitTemplate.convertAndSend(
-                RabbitConfig.LOAN_EXCHANGE,
-                RabbitConfig.LOAN_CREATED_KEY,
-                event);
+        outBoxWriter.write(event.eventId(), RabbitConfig.LOAN_CREATED_KEY, event);
 
         log.info("Loan created successfully - loanId: {}, eventId: {}", loan.getId(), event.eventId());
     }
@@ -181,10 +179,7 @@ public class LoanService {
                 savedBook,
                 savedLoan.getMember());
 
-        rabbitTemplate.convertAndSend(
-                RabbitConfig.LOAN_EXCHANGE,
-                RabbitConfig.LOAN_RETURNED_KEY,
-                event);
+        outBoxWriter.write(event.eventId(), RabbitConfig.LOAN_RETURNED_KEY, event);
 
         log.info("Returned loan successfully - loanId: {}", loanId);
     }
