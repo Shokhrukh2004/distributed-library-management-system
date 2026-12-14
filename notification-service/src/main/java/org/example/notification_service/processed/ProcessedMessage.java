@@ -22,6 +22,11 @@ public class ProcessedMessage implements Persistable<UUID> {
     @Column
     private Instant processedAt;
 
+    public ProcessedMessage(UUID messageId) {
+        this.messageId = messageId;
+        this.processedAt = Instant.now();
+    }
+
     @Override
     public UUID getId() {
         return messageId;
