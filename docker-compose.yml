@@ -16,6 +16,21 @@ services:
       timeout: 5s
       retries: 5
 
+  notification-db:
+    image: postgres:16
+    container_name: notification-db
+    environment:
+      POSTGRES_DB: ${NOTIFICATION_DB}
+      POSTGRES_USER: ${NOTIFICATION_DB_USER}
+      POSTGRES_PASSWORD: ${NOTIFICATION_DB_PASSWORD}
+    volumes:
+      - notification_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${NOTIFICATION_DB_USER} -d ${NOTIFICATION_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   app:
     build: ./library-app
     container_name: library-app
@@ -61,11 +76,18 @@ services:
       SPRING_RABBITMQ_HOST: rabbitmq
       SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER}
       SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://notification-db:5432/${NOTIFICATION_DB}
+      SPRING_DATASOURCE_USERNAME: ${NOTIFICATION_DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${NOTIFICATION_DB_PASSWORD}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
     depends_on:
       rabbitmq:
+        condition: service_healthy
+      notification-db:
         condition: service_healthy
 
 
 volumes:
   postgres_data:
   rabbitmq_data:
+  notification_db_data:
