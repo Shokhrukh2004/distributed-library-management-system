@@ -4,6 +4,7 @@ import org.example.book.dto.BookCreateRequest;
 import org.example.book.dto.BookResponse;
 import org.example.book.dto.BookUpdateRequest;
 import org.example.book.repository.BookRepository;
+import org.example.cover.CoverClient;
 import org.example.exception.ConflictException;
 import org.example.exception.NotFoundException;
 import org.example.exception.ValidationException;
@@ -23,10 +24,14 @@ public class BookService {
 
     private final BookRepository repo;
     private final BookConflictLogic logic;
+    private final CoverClient coverClient;
 
-    public BookService(BookRepository repo, BookConflictLogic logic) {
+    public BookService(BookRepository repo,
+                       BookConflictLogic logic,
+                       CoverClient coverClient) {
         this.repo = repo;
         this.logic = logic;
+        this.coverClient = coverClient;
     }
 
     public void save(BookCreateRequest request) {
@@ -43,7 +48,10 @@ public class BookService {
 
         Book book = getBookIfExist(id);
 
-        return BookParser.toBookResponse(book);
+        BookResponse response = BookParser.toBookResponse(book);
+        response.setCoverUrl(coverClient.getCoverUrl(book.getId()));
+
+        return response;
     }
 
     public List<BookResponse> findAll(){

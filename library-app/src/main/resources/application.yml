@@ -15,3 +15,7 @@ spring:
 springdoc:
   api-docs:
     path: /v3/api-docs
+
+
+cover:
+  base-url: ${COVER_SERVICE_URL:http://localhost:8082}
