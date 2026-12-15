@@ -2,7 +2,6 @@ package org.example.book.dto;
 
 import lombok.*;
 
-@AllArgsConstructor
 @NoArgsConstructor
 @Getter
 @ToString
@@ -14,4 +13,17 @@ public class BookResponse {
     private String isbn;
     private int totalCopies;
     private int availableCopies;
+
+    @Setter
+    private String coverUrl;
+
+    public BookResponse(int id, String title, String author,
+                        String isbn, int totalCopies, int availableCopies) {
+        this.id = id;
+        this.title = title;
+        this.author = author;
+        this.isbn = isbn;
+        this.totalCopies = totalCopies;
+        this.availableCopies = availableCopies;
+    }
 }

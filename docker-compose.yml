@@ -43,6 +43,9 @@ services:
       SPRING_RABBITMQ_HOST: rabbitmq
       SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER}
       SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      COVER_SERVICE_URL: http://cover-service:8080
+      COVER_CONNECTION_TIMEOUT: 1000
+      COVER_READ_TIMEOUT: 1000
       LAB_OUTBOX_CRASH_AFTER_SEND: "false"
     depends_on:
       db:
@@ -85,6 +88,12 @@ services:
         condition: service_healthy
       notification-db:
         condition: service_healthy
+
+  cover-service:
+    build: ./cover-service
+    container_name: library-cover
+    ports:
+      - "8082:8080"
 
 
 volumes:
