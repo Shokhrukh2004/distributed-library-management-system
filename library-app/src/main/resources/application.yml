@@ -9,6 +9,7 @@ spring:
       validation-timeout: 1000
       max-lifetime: 1800000
   jpa:
+    open-in-view: false
     hibernate:
       ddl-auto: validate
 
