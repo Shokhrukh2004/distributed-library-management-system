@@ -1,10 +1,11 @@
 package org.example.cover;
 
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
 
 @Component
 public class CoverClient {
@@ -16,18 +17,19 @@ public class CoverClient {
         this.coverRestClient = coverRestClient;
     }
 
+    @CircuitBreaker(name = "cover", fallbackMethod = "noCover")
     public String getCoverUrl(int bookId) {
-        try{
-            CoverResponse response = coverRestClient.get()
-                    .uri("/covers/{bookId}", bookId)
-                    .retrieve()
-                    .body(CoverResponse.class);
 
-            return response.coverUrl();
-        } catch (RestClientException e) {
-            log.warn("Cover unavailable for book {}: {}", bookId, e.getMessage());
-            return null;
-        }
+        CoverResponse response = coverRestClient.get()
+                .uri("/covers/{bookId}", bookId)
+                .retrieve()
+                .body(CoverResponse.class);
 
+        return response.coverUrl();
+    }
+
+    private String noCover(int bookId, Throwable cause) {
+        log.warn("No cover for book {} ({})", bookId, cause.getClass().getSimpleName());
+        return null;
     }
 }
